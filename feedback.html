@@ -247,13 +247,40 @@
         ที่ผมทำระบบนี้ขึ้นมาเพื่อผมจะนำมาใส่พอร์ต แล้วทางบ้านผมทำอาชีพค้าขายแล้วจะต้องกังวลเรื่องฝน แล้วเค้าก็ต้องรอข่าวสารที่เค้าแจ้งกัน บางทีมันก็ต้องรู้ไว้ก่อนนะครับ ผมเลยทำระบบนี้ขึ้นมาเพื่อให้หลายๆ คนและทุกอาชีพที่อยู่ในจังหวัดจันทบุรีได้ใช้ เพื่อจะได้ใช้ชีวิตประจำวันได้สะดวกมากขึ้น ขอบพระคุณที่มาใช้ระบบเด็กตาดำๆ นะครับ 🙏"
       </div>
 
-      <form id="evaluationForm">
-        <!-- คำถามที่ 1 -->
+        <!-- คำถามเกี่ยวกับอาชีพ -->
         <div class="form-group">
-          <label>1. คิดว่าระบบเตือนฝนนี้สามารถใช้งานได้จริงในชีวิตประจำวันไหมครับ?</label>
+          <label>1. ท่านประกอบอาชีพใดใน จ.จันทบุรี?</label>
+          <select name="occupation" required style="width: 100%; padding: 12px 14px; border: 2px solid #e2e8f0; border-radius: 14px; font-size: 14px; outline: none; background: #fff;">
+            <option value="ค้าขายหน้าร้าน / ตลาดสด">🛒 ค้าขายหน้าร้าน / ตลาดสด</option>
+            <option value="ชาวสวนยางพารา">🌲 ชาวสวนยางพารา</option>
+            <option value="สวนทุเรียน / ผลไม้">🍈 สวนทุเรียน / ชาวสวนผลไม้</option>
+            <option value="รับจ้าง / ช่างกลางแจ้ง">🔨 งานรับจ้าง / ช่างกลางแจ้ง</option>
+            <option value="ประชาชนทั่วไป / นักเรียน">🎒 ประชาชนทั่วไป / นักเรียน</option>
+          </select>
+        </div>
+
+        <!-- คำถามเกี่ยวกับอำเภอ -->
+        <div class="form-group">
+          <label>2. อำเภอที่ท่านอาศัยอยู่หรือทำงาน:</label>
+          <select name="district" required style="width: 100%; padding: 12px 14px; border: 2px solid #e2e8f0; border-radius: 14px; font-size: 14px; outline: none; background: #fff;">
+            <option value="อ.เมืองจันทบุรี">อ.เมืองจันทบุรี</option>
+            <option value="อ.มะขาม">อ.มะขาม</option>
+            <option value="อ.ท่าใหม่">อ.ท่าใหม่</option>
+            <option value="อ.ขลุง">อ.ขลุง</option>
+            <option value="อ.นายายอาม">อ.นายายอาม (นายอาม)</option>
+            <option value="อ.แหลมสิงห์">อ.แหลมสิงห์</option>
+            <option value="อ.โป่งน้ำร้อน">อ.โป่งน้ำร้อน</option>
+            <option value="อ.เขาคิชฌกูฏ">อ.เขาคิชฌกูฏ</option>
+            <option value="อ.มะนาวหวาน">อ.มะนาวหวาน</option>
+          </select>
+        </div>
+
+        <!-- คำถามที่ 3 -->
+        <div class="form-group">
+          <label>3. คิดว่าระบบเตือนฝนนี้สามารถใช้งานได้จริงในชีวิตประจำวันไหมครับ?</label>
           <div class="radio-group">
             <label class="radio-label">
-              <input type="radio" name="practicality" value="ใช้งานได้จริงมาก ช่วยได้เยอะ" required>
+              <input type="radio" name="practicality" value="ใช้งานได้จริงมาก ช่วยได้เยอะ" required checked>
               👍 ใช้งานได้จริงมาก ช่วยเตรียมตัวและเก็บของได้ทัน
             </label>
             <label class="radio-label">
@@ -267,11 +294,11 @@
           </div>
         </div>
 
-        <!-- คำถามที่ 2 -->
+        <!-- คำถามที่ 4 -->
         <div class="form-group">
-          <label style="text-align: center;">2. ให้คะแนนความพึงพอใจต่อระบบนี้:</label>
+          <label style="text-align: center;">4. ให้คะแนนความพึงพอใจต่อระบบนี้:</label>
           <div class="star-rating">
-            <input type="radio" id="star5" name="rating" value="5" required><label for="star5">★</label>
+            <input type="radio" id="star5" name="rating" value="5" required checked><label for="star5">★</label>
             <input type="radio" id="star4" name="rating" value="4"><label for="star4">★</label>
             <input type="radio" id="star3" name="rating" value="3"><label for="star3">★</label>
             <input type="radio" id="star2" name="rating" value="2"><label for="star2">★</label>
@@ -279,10 +306,10 @@
           </div>
         </div>
 
-        <!-- คำถามที่ 3 -->
+        <!-- คำถามที่ 5 -->
         <div class="form-group">
-          <label>3. มีข้อเสนอแนะ หรืออยากให้ระบบพัฒนาเพิ่มเติมอะไรอีกไหมครับ?</label>
-          <textarea name="feedback" placeholder="เช่น อยากให้แจ้งเตือนตอนเช้ากี่โมง, เพิ่มอำเภอไหน, หรือปรับคำพูดแบบไหน บอกได้เลยครับ..."></textarea>
+          <label>5. มีข้อเสนอแนะ หรืออยากให้ระบบพัฒนาเพิ่มเติมอะไรอีกไหมครับ?</label>
+          <textarea name="feedback" placeholder="เช่น อยากให้แจ้งเตือนตอนเช้ากี่โมง, เพิ่มฟีเจอร์ไหน, หรือให้กำลังใจน้องธนพนธ์ บอกได้เลยครับ..."></textarea>
         </div>
 
         <button type="submit" class="btn-submit">ส่งแบบประเมินความพึงพอใจ ✨</button>
@@ -298,10 +325,16 @@
         ทุกคะแนนและข้อเสนอแนะมีความหมายมากต่อการยื่นเข้าศึกษาต่อในคณะวิศวกรรมศาสตร์ครับ
       </p>
 
+      <div style="margin-top: 15px; margin-bottom: 15px;">
+        <a href="/dashboard" style="display: block; width: 100%; text-align: center; background: #0072ff; color: #fff; padding: 12px; border-radius: 14px; text-decoration: none; font-weight: 600; font-size: 15px; box-shadow: 0 4px 12px rgba(0, 114, 255, 0.3);">
+          📊 ดูสรุปสถิติผลประเมินทั้งหมด (Dashboard)
+        </a>
+      </div>
+
       <div class="project-card">
         <strong>📂 ชิ้นงานโครงงาน Portfolio:</strong><br>
         ระบบพยากรณ์และแจ้งเตือนสภาพอากาศอัจฉริยะสำหรับร้านค้าชุมชน ผ่าน LINE Messaging API<br>
-        <strong>พัฒนาโดย:</strong> นายธนพนธ์ วิสุขะ
+        <strong>พัฒนาโดย:</strong> นายธนพนธ์ วิสุขะ (รร.ศรียานุสรณ์ จันทบุรี)
       </div>
     </div>
   </div>
@@ -312,6 +345,8 @@
       e.preventDefault();
       const formData = new FormData(form);
       const data = {
+        occupation: formData.get('occupation') || 'ทั่วไป',
+        district: formData.get('district') || 'อ.เมืองจันทบุรี',
         practicality: formData.get('practicality'),
         rating: formData.get('rating'),
         feedback: formData.get('feedback') || '-',

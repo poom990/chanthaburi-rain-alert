@@ -434,7 +434,23 @@ async function handleMessage(event) {
               `เพื่อนำผลการประเมินไปใส่ในพอร์ตโฟลิโอ (TCAS) ศึกษาต่อครับ\n\n` +
               `👉 กดทำแบบประเมินสั้นๆ เพื่อให้กำลังใจได้ที่นี่ครับ:\n` +
               `https://chanthaburi-rain-alert.onrender.com/feedback\n\n` +
+              `📊 หรือดูสรุปสถิติผลประเมิน (Dashboard): https://chanthaburi-rain-alert.onrender.com/dashboard\n\n` +
               `ขอบพระคุณทุกความคิดเห็นและกำลังใจครับ 🙏❤️`
+      }]);
+      return;
+    }
+
+    // คำสั่ง: สถิติ / dashboard / ผลประเมิน / พอร์ต
+    if (userText.includes("สถิติ") || userText.toLowerCase().includes("dashboard") || userText.includes("ผลประเมิน") || userText.includes("พอร์ต")) {
+      replyMessage(replyToken, [{
+        type: "text",
+        text: `📊 [Dashboard สรุปสถิติผลการประเมินโครงงาน]\n` +
+              `━━━━━━━━━━━━━━━━━━━━\n` +
+              `โครงงานพัฒนาโดย นายธนพนธ์ วิสุขะ (รร.ศรียานุสรณ์)\n` +
+              `แสดงคะแนนความพึงพอใจและสถิติการใช้งานจริงของชาวจันทบุรี\n\n` +
+              `👉 สามารถเข้าชม Dashboard สถิติได้ที่ลิงก์นี้ครับ:\n` +
+              `https://chanthaburi-rain-alert.onrender.com/dashboard\n\n` +
+              `(สามารถกดปุ่ม "บันทึกเป็น PDF" ในหน้าเว็บเพื่อนำไปแนบเล่มพอร์ตโฟลิโอ TCAS ได้ทันทีครับ) 🎓`
       }]);
       return;
     }
@@ -701,6 +717,33 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // 1.1 เส้นทางหน้า Dashboard สรุปสถิติผลประเมิน (TCAS Portfolio)
+  if (req.method === 'GET' && (req.url === '/dashboard' || req.url === '/stats')) {
+    const filePath = path.join(__dirname, 'dashboard.html');
+    fs.readFile(filePath, 'utf8', (err, html) => {
+      if (err) {
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end("ไม่พบหน้า Dashboard");
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(html);
+    });
+    return;
+  }
+
+  // 1.2 API ดึงข้อมูลสถิติผลประเมินทั้งหมดสำหรับ Dashboard
+  if (req.method === 'GET' && req.url === '/api/evaluations') {
+    const logPath = path.join(__dirname, 'evaluations.json');
+    let records = [];
+    if (fs.existsSync(logPath)) {
+      try { records = JSON.parse(fs.readFileSync(logPath, 'utf8')); } catch (e) {}
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(records));
+    return;
+  }
+
   // 2. รับข้อมูลคะแนนประเมินเข้ามาบันทึก
   if (req.method === 'POST' && req.url === '/api/feedback') {
     let body = '';
@@ -750,7 +793,16 @@ const server = http.createServer(async (req, res) => {
     });
   } else {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(`<h3>ระบบพยากรณ์อากาศและเตือนฝน จ.จันทบุรี (โครงงาน นายธนพนธ์ วิสุขะ) ทำงานปกติครับ</h3><p><a href="/feedback">คลิกที่นี่เพื่อไปหน้าแบบประเมินโครงงาน</a></p>`);
+    res.end(`
+      <div style="font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 25px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); background: #fff;">
+        <h2 style="color: #0072ff; margin-bottom: 10px;">🤖 ระบบพยากรณ์อากาศและเตือนฝน จ.จันทบุรี</h2>
+        <p style="color: #64748b; margin-bottom: 20px;">โครงงานพัฒนาโดย นายธนพนธ์ วิสุขะ (นักเรียนโรงเรียนศรียานุสรณ์ จ.จันทบุรี)</p>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <a href="/dashboard" style="display: inline-block; padding: 12px 20px; background: #0072ff; color: #fff; text-decoration: none; border-radius: 10px; font-weight: bold;">📊 ดู Dashboard สรุปสถิติ (TCAS Portfolio)</a>
+          <a href="/feedback" style="display: inline-block; padding: 12px 20px; background: #f1f5f9; color: #334155; text-decoration: none; border-radius: 10px; font-weight: bold;">✍️ ทำแบบประเมินโครงงาน</a>
+        </div>
+      </div>
+    `);
   }
 });
 
