@@ -44,7 +44,7 @@ function detectLocation(text) {
 }
 
 // ==========================================
-// ดึงข้อมูลสภาพอากาศตามพิกัด
+// ดึงข้อมูลสภาพอากาศตามพิกัด (Open-Meteo ECMWF)
 // ==========================================
 function fetchWeather(lat, lon) {
   return new Promise((resolve, reject) => {
@@ -58,6 +58,48 @@ function fetchWeather(lat, lon) {
       });
     }).on('error', reject);
   });
+}
+
+// ==========================================
+// ระบบ In-Memory Cache เพื่อให้ตอบกลับไวระดับเสี้ยววินาที (ลดภาระ API)
+// ==========================================
+const weatherCache = new Map();
+const CACHE_TTL_MS = 3 * 60 * 1000; // แคชไว้ 3 นาที
+
+async function getCachedWeather(lat, lon) {
+  const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+  const cached = weatherCache.get(key);
+  if (cached && (Date.now() - cached.timestamp < CACHE_TTL_MS)) {
+    console.log(`⚡ ใช้แคชความเร็วสูงสำหรับพิกัด: ${key}`);
+    return cached.data;
+  }
+  const data = await fetchWeather(lat, lon);
+  weatherCache.set(key, { data, timestamp: Date.now() });
+  return data;
+}
+
+// ==========================================
+// แสดงจุดไข่ปลาแอนิเมชัน (Loading Animation) ให้ผู้ใช้เห็นทันทีว่าบอทกำลังพิมพ์
+// ==========================================
+function sendLoadingAnimation(chatId, loadingSeconds = 15) {
+  if (!chatId) return;
+  const payload = JSON.stringify({ chatId, loadingSeconds });
+  const options = {
+    hostname: 'api.line.me',
+    port: 443,
+    path: '/v2/bot/chat/loading/start',
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${CHANNEL_ACCESS_TOKEN}`,
+      'Content-Length': Buffer.byteLength(payload)
+    }
+  };
+
+  const req = https.request(options, () => {});
+  req.on('error', () => {});
+  req.write(payload);
+  req.end();
 }
 
 // ==========================================
@@ -360,7 +402,13 @@ function replyMessage(replyToken, messages) {
 async function handleMessage(event) {
   const userText = event.message.text.trim();
   const replyToken = event.replyToken;
+  const userId = event.source && event.source.userId;
   console.log(`📩 ข้อความ: "${userText}"`);
+
+  // แสดงสัญญาณ "กำลังพิมพ์..." (จุดไข่ปลา 3 จุด) ให้ผู้ใช้เห็นทันทีใน 0.1 วินาที!
+  if (userId) {
+    sendLoadingAnimation(userId, 10);
+  }
 
   // ตรวจจับอำเภอจากข้อความ
   const location = detectLocation(userText) || DEFAULT_LOCATION;
@@ -396,7 +444,7 @@ async function handleMessage(event) {
     // คำสั่ง: ฝนจะหยุดตกตอนไหน / ฝนหยุดตอนไหน
     if (userText.includes("หยุด") || userText.includes("ฝนหยุด")) {
       console.log(`⏱️ วิเคราะห์เวลาฝนหยุดที่: ${location.name}`);
-      const data = await fetchWeather(location.lat, location.lon);
+      const data = await getCachedWeather(location.lat, location.lon);
       const times = data.hourly.time;
       const probs = data.hourly.precipitation_probability;
       const precips = data.hourly.precipitation;
@@ -475,7 +523,7 @@ async function handleMessage(event) {
     // คำสั่ง: เช็กฝน / ฝนตกไหม
     if (userText.includes("เช็กฝน") || userText.includes("ฝน") || userText.includes("ตกไหม")) {
       console.log(`⚡ เช็กฝนที่: ${location.name}`);
-      const data = await fetchWeather(location.lat, location.lon);
+      const data = await getCachedWeather(location.lat, location.lon);
       const analysis = analyzeWeather(data);
       const msg = buildRainCheckReply(analysis, location.name);
 
@@ -492,7 +540,7 @@ async function handleMessage(event) {
     // คำสั่ง: อากาศวันนี้ / สรุป
     } else if (userText.includes("อากาศ") || userText.includes("วันนี้") || userText.includes("สรุป")) {
       console.log(`📋 สรุปอากาศวันนี้ที่: ${location.name}`);
-      const data = await fetchWeather(location.lat, location.lon);
+      const data = await getCachedWeather(location.lat, location.lon);
       const msg = buildDaySummaryReply(data, location.name);
       replyMessage(replyToken, [{ type: "text", text: msg }]);
 
