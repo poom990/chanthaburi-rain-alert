@@ -342,6 +342,10 @@ function buildHelpMessage() {
   msg += `  • พิมพ์: "แหล่งข้อมูล" หรือ "ข้อมูลมาจากไหน"\n`;
   msg += `  👉 ตรวจสอบความน่าเชื่อถือทางวิทยาศาสตร์และโมเดลพยากรณ์ที่ระบบใช้\n\n`;
 
+  msg += `6. 📍 ตรวจฝนตรงจุดที่คุณยืนอยู่ (ไม่ต้องพิมพ์ชื่ออำเภอ)\n`;
+  msg += `  • กดปุ่ม [+] ข้างช่องพิมพ์แชท LINE ➔ เลือก "ตำแหน่งที่ตั้ง" (Location) ➔ กดแชร์\n`;
+  msg += `  👉 ระบบจะพยากรณ์ฝนตรงจุดพิกัดดาวเทียมที่คุณยืนอยู่ทันที สะดวกสำหรับคนแก่และคนเดินทาง!\n\n`;
+
   msg += `━━━━━━━━━━━━━━━━━━━━\n`;
   msg += `🗺️ รายชื่อ 9 อำเภอที่ระบบรองรับ (พิกัดดาวเทียมจริง):\n`;
   msg += `1. เมือง (หรือ ในเมือง, อำเภอเมือง)\n`;
@@ -583,6 +587,95 @@ async function handleMessage(event) {
   }
 }
 
+// ==========================================
+// ประมวลผลเมื่อผู้ใช้แชร์พิกัด GPS (Location Message)
+// ==========================================
+async function handleLocationMessage(event) {
+  const replyToken = event.replyToken;
+  const userId = event.source && event.source.userId;
+  const lat = event.message.latitude;
+  const lon = event.message.longitude;
+  const title = event.message.title || "ตำแหน่งของคุณ";
+  const address = event.message.address || "";
+
+  console.log(`📍 ได้รับพิกัด GPS: Lat ${lat}, Lon ${lon} (${title} - ${address})`);
+
+  // แสดงสัญญาณจุดไข่ปลา "กำลังพิมพ์..." ให้เห็นทันที
+  if (userId) {
+    sendLoadingAnimation(userId, 10);
+  }
+
+  try {
+    const data = await getCachedWeather(lat, lon);
+    const analysis = analyzeWeather(data);
+    const timeStr = analysis.thNow.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    const overall = describeRainLevel(analysis.maxProb, analysis.maxPrecip);
+
+    let locationLabel = title;
+    if (address && address !== title) {
+      locationLabel = `${title} (${address})`;
+    }
+
+    let msg = `📍 [พยากรณ์ฝนเฉพาะจุดตรงพิกัดที่คุณแชร์]\n`;
+    msg += `📌 ตำแหน่ง: ${locationLabel}\n`;
+    msg += `🌐 พิกัดดาวเทียม: ${lat.toFixed(4)}, ${lon.toFixed(4)}\n`;
+    msg += `🕒 เวลาตรวจวัด: ${timeStr} น.\n`;
+    msg += `━━━━━━━━━━━━━━━━━━━━\n`;
+
+    if (analysis.willRain) {
+      msg += `📢 สภาพฝนตรงจุดที่คุณอยู่: **${overall.text}**\n`;
+      msg += `• โอกาสฝนตก: ${analysis.maxProb}%\n`;
+      msg += `• ปริมาณน้ำฝน: ${analysis.maxPrecip.toFixed(1)} มม.\n`;
+      msg += `• อุณหภูมิ: ${analysis.currentTemp}°C | ลม: ${analysis.currentWind} กม./ชม.\n\n`;
+
+      msg += `🕒 เจาะลึกทีละชั่วโมงข้างหน้า:\n`;
+      analysis.timeline.forEach(item => {
+        const desc = describeRainLevel(item.prob, item.precip);
+        msg += ` • ${item.time} น. ➔ ${desc.text} (${item.prob}%)\n`;
+      });
+
+      msg += `\n━━━━━━━━━━━━━━━━━━━━\n`;
+      msg += getOccupationAdvice(analysis.maxProb, analysis.maxPrecip) + `\n\n`;
+
+      msg += `🌐 ดูเรดาร์สดกรมอุตุฯ: https://weather.tmd.go.th/ryg240Loop.php\n`;
+    } else {
+      msg += `📢 สภาพอากาศตรงจุดที่คุณอยู่: **${overall.text}**\n`;
+      msg += `✅ ช่วง 3-4 ชั่วโมงข้างหน้านี้ไม่มีฝนตกหนัก ค้าขาย ทำสวน และเดินทางได้สบายใจครับ\n\n`;
+
+      msg += `🕒 เจาะลึกทีละชั่วโมงข้างหน้า:\n`;
+      analysis.timeline.forEach(item => {
+        const desc = describeRainLevel(item.prob, item.precip);
+        msg += ` • ${item.time} น. ➔ ${desc.text} (${item.prob}%)\n`;
+      });
+
+      msg += `\n• อุณหภูมิ: ${analysis.currentTemp}°C | ความชื้น: ${analysis.currentHumidity}%\n`;
+      msg += `━━━━━━━━━━━━━━━━━━━━\n`;
+      msg += getOccupationAdvice(analysis.maxProb, analysis.maxPrecip) + `\n\n`;
+      msg += `🌐 ดูเรดาร์สดกรมอุตุฯ: https://weather.tmd.go.th/ryg.php\n`;
+    }
+
+    msg += `━━━━━━━━━━━━━━━━━━━━\n`;
+    msg += `📡 คำนวณเฉพาะจุดพิกัดจริงด้วยดาวเทียม ECMWF\n`;
+    msg += `👦 โครงงานพัฒนาโดย: นายธนพนธ์ วิสุขะ (รร.ศรียานุสรณ์)\n`;
+    msg += `⭐ ประเมินโครงงาน: https://chanthaburi-rain-alert.onrender.com/feedback`;
+
+    if (analysis.willRain) {
+      replyMessage(replyToken, [
+        { type: "text", text: msg },
+        { type: "image", originalContentUrl: RADAR_URL, previewImageUrl: RADAR_URL }
+      ]);
+    } else {
+      replyMessage(replyToken, [{ type: "text", text: msg }]);
+    }
+  } catch (err) {
+    console.error("Location weather error:", err.message);
+    replyMessage(replyToken, [{
+      type: "text",
+      text: "ขออภัยครับ ระบบไม่สามารถดึงข้อมูลสภาพอากาศจากพิกัดดังกล่าวได้ชั่วคราว กรุณาลองใหม่อีกครั้งครับ 🙏"
+    }]);
+  }
+}
+
 // URL หน้าแบบประเมินโครงงาน (บน Render)
 const FEEDBACK_URL = "https://chanthaburi-rain-alert.onrender.com/feedback";
 
@@ -643,8 +736,12 @@ const server = http.createServer(async (req, res) => {
       try {
         const payload = JSON.parse(body);
         for (const event of (payload.events || [])) {
-          if (event.type === 'message' && event.message.type === 'text') {
-            await handleMessage(event);
+          if (event.type === 'message') {
+            if (event.message.type === 'text') {
+              await handleMessage(event);
+            } else if (event.message.type === 'location') {
+              await handleLocationMessage(event);
+            }
           }
         }
       } catch (e) {
