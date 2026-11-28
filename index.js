@@ -133,9 +133,26 @@ function buildScheduledReport(weatherData, location, period) {
   const humidities = hourly.relativehumidity_2m;
   const winds = hourly.windspeed_10m;
 
-  const thNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Bangkok' }));
-  const thDateStr = thNow.toLocaleDateString('th-TH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  const timeNowStr = thNow.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+  // ===== แก้ไข Timezone Bug: คำนวณเวลาไทย (UTC+7) ด้วยตัวเองแบบแม่นยำ 100% =====
+  const now = new Date();
+  const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000); // แปลงเป็น UTC milliseconds
+  const thMs = utcMs + (7 * 3600000); // บวก 7 ชั่วโมงเป็นเวลาไทย
+  const thNow = new Date(thMs);
+
+  const thYear = thNow.getFullYear();
+  const thMonth = thNow.getMonth(); // 0-indexed
+  const thDay = thNow.getDate();
+  const thHour = thNow.getHours();
+  const thMinute = thNow.getMinutes();
+
+  // สร้าง date string แบบไทย
+  const thaiDays = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+  const thaiMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  const thDateStr = `${thaiDays[thNow.getDay()]}ที่ ${thDay} ${thaiMonths[thMonth]} ${thYear + 543}`;
+  const timeNowStr = `${String(thHour).padStart(2, '0')}:${String(thMinute).padStart(2, '0')}`;
+
+  console.log(`🔧 [DEBUG] UTC time: ${now.toISOString()}`);
+  console.log(`🔧 [DEBUG] Thai time calculated: ${thYear}-${String(thMonth+1).padStart(2,'0')}-${String(thDay).padStart(2,'0')} ${timeNowStr}`);
 
   let headerTitle = '';
   let periodGreeting = '';
@@ -159,8 +176,8 @@ function buildScheduledReport(weatherData, location, period) {
     endHour = 23;
   }
 
-  // หาสล็อตเวลาใน Open-Meteo
-  const todayISO = thNow.toISOString().split('T')[0];
+  // ===== หาสล็อตเวลาใน Open-Meteo (ใช้วันที่ไทยที่คำนวณเองแล้ว ไม่ใช้ toISOString ที่กลับเป็น UTC) =====
+  const todayISO = `${thYear}-${String(thMonth+1).padStart(2,'0')}-${String(thDay).padStart(2,'0')}`;
   const startSlotStr = `${todayISO}T${String(startHour).padStart(2, '0')}:00`;
   let startIdx = times.findIndex(t => t >= startSlotStr);
   if (startIdx === -1) startIdx = 0;
@@ -286,11 +303,15 @@ function sendLineBroadcast(messageText, token, attachRadar = false) {
 async function main() {
   const lineToken = process.env.LINE_CHANNEL_ACCESS_TOKEN || "RIYT2T6aXXZ0NBLREcscWalGWPkTOit4azYZLCYfwALXdt4UPzDOT2wUbvRGuHX+MY8FBHN/nrYhi8w1VABkQxIoX7YvEGBpvO0RMQdrGC0RyM4/uAMmKQzjbwLOTQnPC3IsJKQUYAMZjSCqunMc2gdB04t89/1O/w1cDnyilFU=";
 
-  const thNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Bangkok' }));
-  const currentHour = thNow.getHours();
-  const currentMinute = thNow.getMinutes();
+  // ===== แก้ไข Timezone Bug: คำนวณเวลาไทยเองจาก UTC (ไม่พึ่ง toLocaleString) =====
+  const nowUTC = new Date();
+  const utcHour = nowUTC.getUTCHours();
+  const utcMinute = nowUTC.getUTCMinutes();
+  const currentHour = (utcHour + 7) % 24;  // เวลาไทย = UTC + 7
+  const currentMinute = utcMinute;
 
   console.log("==================================================");
+  console.log(`🔧 [DEBUG] UTC Hour: ${utcHour}:${String(utcMinute).padStart(2, '0')}`);
   console.log(`🕒 เวลาไทยปัจจุบัน: ${currentHour}:${String(currentMinute).padStart(2, '0')} น.`);
   console.log(`📍 พิกัดตรวจสอบ: ${CONFIG.location_name} (Lat ${CONFIG.latitude}, Lon ${CONFIG.longitude})`);
   console.log("==================================================");
